@@ -106,9 +106,21 @@ legend { font-weight: 700; padding: 0 .3rem; }
 #viewer canvas { width: 100%; height: auto; background: #fff; margin-top: .6rem; border-radius: 8px; }
 .group { font-weight: 700; margin: 1rem 0 .4rem; font-size: .9rem; }
 @media (min-width: 700px) { nav { grid-template-columns: repeat(6, 1fr); } }
+
+/* App splash screen and touch comfort */
+#splash { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 1rem; background: #312e81; color: #fff; font-size: 1.3rem; animation: splash .3s ease .8s forwards; }
+@keyframes splash { to { opacity: 0; visibility: hidden; } }
+button, a { touch-action: manipulation; }
+.share .installButton { grid-column: 1 / -1; }
 </style>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#312e81">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body>
+  <!-- Splash screen: fades away by itself -->
+  <div id="splash" aria-hidden="true"><img src="./icon-192.png" alt="" width="96" height="96"><strong>Student Life Hub</strong></div>
   <!-- Welcome screen: shown until the student taps Get Started -->
   <div id="welcome" hidden>
     <div class="welcome-box">
@@ -152,6 +164,7 @@ legend { font-weight: 700; padding: 0 .3rem; }
         <button type="button" id="shareButton">Share Student Life Hub</button>
         <a id="whatsappLink" target="_blank" rel="noopener">Share on WhatsApp</a>
         <button type="button" id="copyButton">Copy Link</button>
+        <button type="button" class="installButton" hidden>Install app</button>
         <p id="shareMessage" role="status"></p>
       </div>
       <div id="stats" class="stats"></div>
@@ -352,6 +365,9 @@ legend { font-weight: 700; padding: 0 .3rem; }
         <button type="button" id="calendarButton">Add daily alert to Google Calendar</button>
       </form>
       <p>The in-app reminder only works while this page is open. Use the calendar button for an alert when it is closed.</p>
+      <h2>Install app</h2>
+      <button type="button" class="installButton" hidden>Install app</button>
+      <p>If you see no Install button, open Chrome's menu (three dots) and choose "Install app" or "Add to Home screen".</p>
       <h2>Backup</h2>
       <form onsubmit="return false">
         <button type="button" id="exportButton">Download backup</button>
@@ -1087,6 +1103,26 @@ render();
 checkReminder();
 startQuiz();
 setInterval(() => { render(); checkReminder(); }, 60000); // refresh every minute
+
+// ---------- INSTALLABLE APP (PWA) ----------
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("./service-worker.js").catch((error) => console.log("Offline mode unavailable", error));
+}
+let installPrompt = null;
+const installButtons = document.querySelectorAll(".installButton");
+const showInstall = (show) => installButtons.forEach((b) => b.hidden = !show);
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event; // Chrome says the app can be installed
+  showInstall(true);
+});
+installButtons.forEach((button) => button.onclick = async () => {
+  if (!installPrompt) return;
+  await installPrompt.prompt();
+  installPrompt = null;
+  showInstall(false);
+});
+window.addEventListener("appinstalled", () => showInstall(false));
 </script>
 </body>
 </html>
